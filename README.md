@@ -70,6 +70,54 @@ date,sales
 - **フロントエンド**: HTML, JavaScript, Chart.js
 - **予測アルゴリズム**: 移動平均、線形回帰
 
+---
+
+# 週次見出しスクレイパー
+
+指定URLから見出し（h1〜h6）を週次で自動収集し、キーワードベースで自動タグ付け・分類した上でCSVに出力、メールで送信するアプリケーションです。
+
+## 機能
+
+- 指定URLのHTMLから見出しタグ（h1〜h6、選択可能）をスクレイピング
+- 10カテゴリ（テクノロジー、ビジネス・経済、政治・社会、科学・研究、健康・医療、スポーツ、エンタメ・文化、国際、教育、その他）への自動分類
+- キーワードマッチングによる自動タグ生成
+- 分類結果をCSVに出力（UTF-8 BOM付き、Excel対応）
+- SMTP経由でCSVファイルをメール送信
+- APSchedulerによる週次自動実行（曜日・時刻指定可能）
+- Web UIによる設定管理・手動実行・履歴閲覧
+
+## 起動方法
+
+```bash
+pip install -r requirements.txt
+python scraper_app.py
+```
+
+ブラウザで http://localhost:5001/scraper にアクセスし、対象URLとメール設定を入力してください。
+
+## 設定項目
+
+| 項目 | 説明 |
+|------|------|
+| 対象URL | スクレイピング先のURL |
+| 見出しタグ | 収集するHTMLタグ（h1〜h6） |
+| スケジュール | 実行曜日・時刻 |
+| メール設定 | 送信先/送信元/SMTPサーバー情報 |
+
+## 構成
+
+```
+weekly_scraper/
+├── __init__.py
+├── config.py      # 設定の読み書き
+├── scraper.py     # 見出しスクレイピング
+├── tagger.py      # 自動タグ付け・分類
+├── mailer.py      # メール送信
+└── pipeline.py    # 一連の処理パイプライン
+scraper_app.py     # Flask Webアプリ (ポート5001)
+static/scraper.html # Web UI
+```
+
 ## ライセンス
 
 MIT

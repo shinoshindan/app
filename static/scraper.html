@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>週次見出しスクレイパー</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Hiragino Sans', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .container { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
+        h1 {
+            text-align: center;
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle { text-align: center; color: #94a3b8; margin-bottom: 2rem; font-size: 0.9rem; }
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: #38bdf8;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 0.5rem;
+        }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-bottom: 0.3rem;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 0.6rem 0.8rem;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #38bdf8;
+        }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+        .btn {
+            padding: 0.6rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+        .btn:hover { opacity: 0.85; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary { background: linear-gradient(90deg, #38bdf8, #818cf8); color: #0f172a; }
+        .btn-success { background: #22c55e; color: #fff; }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #38bdf8;
+            color: #38bdf8;
+        }
+        .btn-group { display: flex; gap: 0.8rem; margin-top: 1rem; flex-wrap: wrap; }
+        .alert {
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+            display: none;
+        }
+        .alert-success { background: #064e3b; border: 1px solid #22c55e; color: #86efac; }
+        .alert-error { background: #450a0a; border: 1px solid #ef4444; color: #fca5a5; }
+        .alert-info { background: #0c4a6e; border: 1px solid #38bdf8; color: #7dd3fc; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        th, td {
+            padding: 0.6rem 0.8rem;
+            text-align: left;
+            border-bottom: 1px solid #334155;
+        }
+        th { color: #94a3b8; font-weight: 600; }
+        td a { color: #38bdf8; text-decoration: none; }
+        td a:hover { text-decoration: underline; }
+        .tag {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin: 0.1rem;
+        }
+        .tag-tech { background: #164e63; color: #67e8f9; }
+        .tag-biz { background: #422006; color: #fbbf24; }
+        .tag-pol { background: #4c1d95; color: #c4b5fd; }
+        .tag-sci { background: #064e3b; color: #6ee7b7; }
+        .tag-health { background: #831843; color: #f9a8d4; }
+        .tag-sports { background: #713f12; color: #fde68a; }
+        .tag-ent { background: #7f1d1d; color: #fca5a5; }
+        .tag-intl { background: #1e3a5f; color: #93c5fd; }
+        .tag-edu { background: #365314; color: #bef264; }
+        .tag-other { background: #374151; color: #d1d5db; }
+        .spinner {
+            display: inline-block;
+            width: 16px; height: 16px;
+            border: 2px solid #38bdf8;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            vertical-align: middle;
+            margin-right: 0.4rem;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .result-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+        .stat-card {
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 0.8rem;
+            text-align: center;
+        }
+        .stat-card .num { font-size: 1.5rem; font-weight: 700; color: #38bdf8; }
+        .stat-card .label { font-size: 0.75rem; color: #94a3b8; }
+        .preview-table-wrapper { max-height: 400px; overflow-y: auto; }
+        .checkbox-group { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .checkbox-group label {
+            display: flex; align-items: center; gap: 0.3rem;
+            font-size: 0.85rem; color: #e2e8f0; cursor: pointer;
+        }
+        .checkbox-group input[type="checkbox"] { accent-color: #38bdf8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>週次見出しスクレイパー</h1>
+        <p class="subtitle">指定URLの見出しを収集し、自動タグ付け・分類してCSVで送信</p>
+
+        <div id="alertBox" class="alert"></div>
+
+        <!-- 設定カード -->
+        <div class="card">
+            <h2>スクレイピング設定</h2>
+            <div class="form-group">
+                <label>対象URL *</label>
+                <input type="url" id="targetUrl" placeholder="https://example.com">
+            </div>
+            <div class="form-group">
+                <label>収集する見出しタグ</label>
+                <div class="checkbox-group" id="headingTags">
+                    <label><input type="checkbox" value="h1" checked> h1</label>
+                    <label><input type="checkbox" value="h2" checked> h2</label>
+                    <label><input type="checkbox" value="h3" checked> h3</label>
+                    <label><input type="checkbox" value="h4"> h4</label>
+                    <label><input type="checkbox" value="h5"> h5</label>
+                    <label><input type="checkbox" value="h6"> h6</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- スケジュール設定 -->
+        <div class="card">
+            <h2>スケジュール設定（週次）</h2>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label>曜日</label>
+                    <select id="scheduleDay">
+                        <option value="monday">月曜日</option>
+                        <option value="tuesday">火曜日</option>
+                        <option value="wednesday">水曜日</option>
+                        <option value="thursday">木曜日</option>
+                        <option value="friday">金曜日</option>
+                        <option value="saturday">土曜日</option>
+                        <option value="sunday">日曜日</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>時（0-23）</label>
+                    <input type="number" id="scheduleHour" min="0" max="23" value="9">
+                </div>
+                <div class="form-group">
+                    <label>分（0-59）</label>
+                    <input type="number" id="scheduleMinute" min="0" max="59" value="0">
+                </div>
+            </div>
+        </div>
+
+        <!-- メール設定 -->
+        <div class="card">
+            <h2>メール送信設定</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>送信先メールアドレス *</label>
+                    <input type="email" id="emailTo" placeholder="recipient@example.com">
+                </div>
+                <div class="form-group">
+                    <label>送信元メールアドレス</label>
+                    <input type="email" id="emailFrom" placeholder="sender@example.com">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>SMTPサーバー</label>
+                    <input type="text" id="smtpServer" placeholder="smtp.gmail.com" value="smtp.gmail.com">
+                </div>
+                <div class="form-group">
+                    <label>SMTPポート</label>
+                    <input type="number" id="smtpPort" value="587">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>SMTPユーザー</label>
+                    <input type="text" id="smtpUser" placeholder="user@gmail.com">
+                </div>
+                <div class="form-group">
+                    <label>SMTPパスワード</label>
+                    <input type="password" id="smtpPassword" placeholder="アプリパスワード">
+                </div>
+            </div>
+        </div>
+
+        <!-- アクション -->
+        <div class="card">
+            <h2>アクション</h2>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="btnSave" onclick="saveConfig()">設定を保存</button>
+                <button class="btn btn-success" id="btnRun" onclick="runScraper(false)">今すぐ実行（メールなし）</button>
+                <button class="btn btn-outline" id="btnRunEmail" onclick="runScraper(true)">今すぐ実行（メール送信）</button>
+            </div>
+        </div>
+
+        <!-- 実行結果 -->
+        <div class="card" id="resultCard" style="display:none;">
+            <h2>実行結果</h2>
+            <div class="result-summary" id="resultSummary"></div>
+            <div class="preview-table-wrapper">
+                <table id="previewTable">
+                    <thead>
+                        <tr>
+                            <th>カテゴリ</th>
+                            <th>タグ</th>
+                            <th>見出しレベル</th>
+                            <th>見出しテキスト</th>
+                        </tr>
+                    </thead>
+                    <tbody id="previewBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 履歴 -->
+        <div class="card">
+            <h2>実行履歴</h2>
+            <table>
+                <thead>
+                    <tr><th>ファイル名</th><th>サイズ</th><th>操作</th></tr>
+                </thead>
+                <tbody id="historyBody">
+                    <tr><td colspan="3" style="color:#94a3b8">読み込み中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API = window.location.origin;
+        const TAG_CLASS_MAP = {
+            'テクノロジー': 'tag-tech', 'ビジネス・経済': 'tag-biz',
+            '政治・社会': 'tag-pol', '科学・研究': 'tag-sci',
+            '健康・医療': 'tag-health', 'スポーツ': 'tag-sports',
+            'エンタメ・文化': 'tag-ent', '国際': 'tag-intl',
+            '教育': 'tag-edu', 'その他': 'tag-other',
+        };
+
+        function showAlert(type, msg) {
+            const el = document.getElementById('alertBox');
+            el.className = `alert alert-${type}`;
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 5000);
+        }
+
+        function setLoading(btnId, loading) {
+            const btn = document.getElementById(btnId);
+            if (loading) {
+                btn.disabled = true;
+                btn._orig = btn.innerHTML;
+                btn.innerHTML = '<span class="spinner"></span>処理中...';
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = btn._orig || btn.innerHTML;
+            }
+        }
+
+        async function loadConfig() {
+            try {
+                const res = await fetch(`${API}/api/scraper/config`);
+                const cfg = await res.json();
+                document.getElementById('targetUrl').value = cfg.target_url || '';
+                document.getElementById('emailTo').value = cfg.email_to || '';
+                document.getElementById('emailFrom').value = cfg.email_from || '';
+                document.getElementById('smtpServer').value = cfg.smtp_server || 'smtp.gmail.com';
+                document.getElementById('smtpPort').value = cfg.smtp_port || 587;
+                document.getElementById('smtpUser').value = cfg.smtp_user || '';
+                document.getElementById('smtpPassword').value = cfg.smtp_password || '';
+                document.getElementById('scheduleDay').value = cfg.schedule_day || 'monday';
+                document.getElementById('scheduleHour').value = cfg.schedule_hour ?? 9;
+                document.getElementById('scheduleMinute').value = cfg.schedule_minute ?? 0;
+
+                const tags = cfg.heading_tags || ['h1','h2','h3','h4','h5','h6'];
+                document.querySelectorAll('#headingTags input').forEach(cb => {
+                    cb.checked = tags.includes(cb.value);
+                });
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        function getSelectedTags() {
+            return Array.from(document.querySelectorAll('#headingTags input:checked')).map(c => c.value);
+        }
+
+        async function saveConfig() {
+            setLoading('btnSave', true);
+            try {
+                const cfg = {
+                    target_url: document.getElementById('targetUrl').value,
+                    email_to: document.getElementById('emailTo').value,
+                    email_from: document.getElementById('emailFrom').value,
+                    smtp_server: document.getElementById('smtpServer').value,
+                    smtp_port: parseInt(document.getElementById('smtpPort').value),
+                    smtp_user: document.getElementById('smtpUser').value,
+                    smtp_password: document.getElementById('smtpPassword').value,
+                    schedule_day: document.getElementById('scheduleDay').value,
+                    schedule_hour: parseInt(document.getElementById('scheduleHour').value),
+                    schedule_minute: parseInt(document.getElementById('scheduleMinute').value),
+                    heading_tags: getSelectedTags(),
+                };
+                const res = await fetch(`${API}/api/scraper/config`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(cfg),
+                });
+                const data = await res.json();
+                showAlert('success', data.message || '保存しました');
+            } catch(e) {
+                showAlert('error', `保存失敗: ${e.message}`);
+            } finally {
+                setLoading('btnSave', false);
+            }
+        }
+
+        async function runScraper(sendEmail) {
+            const btnId = sendEmail ? 'btnRunEmail' : 'btnRun';
+            setLoading(btnId, true);
+
+            // まず設定を保存
+            await saveConfig();
+
+            try {
+                const res = await fetch(`${API}/api/scraper/run`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ send_email: sendEmail }),
+                });
+                const data = await res.json();
+                if (data.status === 'error') {
+                    showAlert('error', data.message);
+                    return;
+                }
+
+                showAlert('success',
+                    `完了: ${data.heading_count}件の見出しを収集` +
+                    (data.email_sent ? '（メール送信済み）' : '')
+                );
+
+                // CSVをダウンロードしてプレビュー表示
+                const filename = data.csv_path.split('/').pop();
+                await showPreview(filename, data);
+                loadHistory();
+            } catch(e) {
+                showAlert('error', `実行失敗: ${e.message}`);
+            } finally {
+                setLoading(btnId, false);
+            }
+        }
+
+        async function showPreview(filename, data) {
+            const resultCard = document.getElementById('resultCard');
+            resultCard.style.display = 'block';
+
+            const summaryEl = document.getElementById('resultSummary');
+            const cats = data.categories || [];
+            summaryEl.innerHTML = `
+                <div class="stat-card"><div class="num">${data.heading_count}</div><div class="label">見出し数</div></div>
+                <div class="stat-card"><div class="num">${cats.length}</div><div class="label">カテゴリ数</div></div>
+            `;
+
+            // CSVを取得してテーブル表示
+            try {
+                const res = await fetch(`${API}/api/scraper/download/${filename}`);
+                const text = await res.text();
+                const lines = text.trim().split('\n');
+                const tbody = document.getElementById('previewBody');
+                tbody.innerHTML = '';
+
+                for (let i = 1; i < lines.length; i++) {
+                    const cols = parseCSVLine(lines[i]);
+                    if (cols.length < 4) continue;
+                    const tr = document.createElement('tr');
+                    const catClass = TAG_CLASS_MAP[cols[0]] || 'tag-other';
+                    tr.innerHTML = `
+                        <td><span class="tag ${catClass}">${esc(cols[0])}</span></td>
+                        <td>${cols[1].split(',').map(t => `<span class="tag ${TAG_CLASS_MAP[t.trim()] || 'tag-other'}">${esc(t.trim())}</span>`).join(' ')}</td>
+                        <td>${esc(cols[2])}</td>
+                        <td>${esc(cols[3])}</td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (inQuotes) {
+                    if (ch === '"' && line[i+1] === '"') { current += '"'; i++; }
+                    else if (ch === '"') { inQuotes = false; }
+                    else { current += ch; }
+                } else {
+                    if (ch === '"') { inQuotes = true; }
+                    else if (ch === ',') { result.push(current); current = ''; }
+                    else { current += ch; }
+                }
+            }
+            result.push(current);
+            return result;
+        }
+
+        function esc(s) {
+            const d = document.createElement('div');
+            d.textContent = s;
+            return d.innerHTML;
+        }
+
+        async function loadHistory() {
+            try {
+                const res = await fetch(`${API}/api/scraper/history`);
+                const files = await res.json();
+                const tbody = document.getElementById('historyBody');
+
+                if (files.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" style="color:#94a3b8">まだ実行履歴がありません</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = files.map(f => `
+                    <tr>
+                        <td>${esc(f.filename)}</td>
+                        <td>${(f.size / 1024).toFixed(1)} KB</td>
+                        <td><a href="${API}/api/scraper/download/${f.filename}">ダウンロード</a></td>
+                    </tr>
+                `).join('');
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        // 初期読み込み
+        loadConfig();
+        loadHistory();
+    </script>
+</body>
+</html>

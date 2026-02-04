@@ -6,5 +6,6 @@ __pycache__/
 env/
 venv/
 ENV/
-*.csv
 .DS_Store
+scraper_config.json
+output/
